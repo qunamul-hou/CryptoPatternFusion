@@ -1,0 +1,64 @@
+# CryptoPatternFusion：最小可复现实验
+
+GitHub 私有仓库：[qunamul-hou/CryptoPatternFusion](https://github.com/qunamul-hou/CryptoPatternFusion)。
+
+论文研究优先。先检验“仅在过去行情中学到的表示，是否改善未来 30 分钟三分类概率”，再独立检查交易成本。当前版本为 **CPU、单月 BTC、六种可比较基线**，不包含实盘下单。
+
+详细的数据、标签、时间切分、研究扩展和待决事项见 [最小实验规格](docs/最小实验规格_2026-10-26.md)。原项目的 2026-10-23 研究规划仍作为长期路线；本目录是可以运行的首批实现。
+
+## 本地运行
+
+Python 3.11。首次安装：
+
+```bash
+cd '/Users/houqunamul/Documents/课程文件/模式识别/btc波段信号/cryptopatternfusion'
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.lock.txt
+python -m pip install -e . --no-deps
+python -m unittest discover -s tests -v
+python -m cpf download --config configs/pilot.json
+python -m cpf run --config configs/pilot.json
+```
+
+本次交付已在此目录创建 `.venv`；可直接激活并运行。完整测试结果和真实数据运行状态见 [交付核查](docs/交付核查_2026-10-26.md)。
+
+`download` 从 Binance 官方公共归档获取 2025 年 1 月 BTCUSDT 永续合约 1 分钟行情和资金费率，校验各自 SHA-256。无需交易密钥。`run` 离线使用已校验的原始文件；缺文件、错误配置、空分区和校验失败均会退出，不会制造数据继续训练。
+
+每次运行创建独立 `artifacts/<run_id>/`，包含配置、依赖版本、代码哈希、数据清单、事件表、训练来源、模型、逐样本概率、指标、逐笔交易和分钟净值。先看 `comparison.csv` 和 `quality.json`。`status.json` 为 `completed` 才表示本次运行完成。模型文件仅供可信本地环境使用。
+
+## 首版固定范围
+
+- 数据：BTCUSDT、USDⓈ-M 永续合约、UTC 2025-01-01 至 2025-02-01，右端不含。
+- 输入：96 根已完成 5 分钟 K 线；30 分钟主标签；15/60 分钟通过修改配置另跑。
+- 训练/验证/开发评价：1–20 日 / 21–25 日 / 26–31 日；每段清除完整历史依赖和最大 60 分钟标签跨界。
+- 基线：类别先验、汇总特征 LR、完整序列 LR、HistGB、PCA→LR、汇总特征＋PCA→LR。
+- 分类主指标：自然分布 log loss；交易诊断另记手续费、滑点、实际历史资金费率。
+- 首版资金费估值采用结算分钟成交价代理；不是逐笔成交模拟。短期 Sharpe 仅供排错。
+
+PCA 是无监督表示基线，当前拼接是对照模型，不代表论文创新已成立。后续在同一协议中加入 TCN/CNN、VICReg、状态融合，并以消融验证贡献。
+
+2026-10-30 已确认后续范围：数值深度表示（TS2Vec、TCN）与图像/跨视图路线（CNN、VICReg）都开展，深度训练使用华为云 GPU，按阶段建立独立对照。当前代码仍为上述 CPU pilot。候选最终留出期的数据使用史、云端具体实例待核实；GitHub 私有仓库已创建。
+
+## 仓库组织
+
+```text
+cryptopatternfusion/
+├── README.md
+├── pyproject.toml
+├── requirements.lock.txt             # 已验证环境，重新安装时先安装再 -e . --no-deps
+├── .gitignore
+├── configs/pilot.json
+├── docs/最小实验规格_2026-10-26.md
+├── docs/交付核查_2026-10-26.md
+├── src/cpf/
+│   ├── __init__.py
+│   ├── __main__.py                    # download / run
+│   ├── data.py                        # 官方归档、校验、解析、聚合
+│   ├── events.py                      # 过去特征、自动标签、严格分区
+│   ├── experiment.py                  # 六个基线、训练记录、统一评价
+│   └── evaluate.py                    # 概率指标、单持仓回测、账本
+└── tests/test_protocol.py             # 时间边界、未来扰动、双触障、费用检查
+```
+
+`data/`、`artifacts/`、`.venv/` 不上传 GitHub。仓库保存代码、配置、依赖锁定文件、文档与测试；公开数据只保留来源与校验清单。
