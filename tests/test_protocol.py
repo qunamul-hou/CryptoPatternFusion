@@ -20,6 +20,22 @@ class ProtocolTests(unittest.TestCase):
         validate(pilot)
         validate(crossmonth)
         self.assertNotEqual(manifest_path(pilot, root), manifest_path(crossmonth, root))
+        configs = [pilot, crossmonth]
+        for filename in ("eth_crossmonth.json", "sol_crossmonth.json"):
+            other = json.loads((root / "configs" / filename).read_text())
+            validate(other)
+            for key in crossmonth:
+                if key not in ("protocol_id", "symbol", "manifest_path"):
+                    self.assertEqual(other[key], crossmonth[key], (filename, key))
+            wrong_asset = {"request": {key: crossmonth[key] for key in ("symbol", "start", "end")}}
+            with self.assertRaisesRegex(ValueError, "different symbol/date range"):
+                load(other, root, wrong_asset)
+            no_manifest = {key: value for key, value in other.items() if key != "manifest_path"}
+            with self.assertRaisesRegex(ValueError, "own manifest_path"):
+                validate(no_manifest)
+            configs.append(other)
+        self.assertEqual(len({manifest_path(c, root) for c in configs}), len(configs))
+        self.assertEqual(len({c["protocol_id"] for c in configs}), len(configs))
         wrong_manifest = {"request": {key: pilot[key] for key in ("symbol", "start", "end")}}
         with self.assertRaisesRegex(ValueError, "different symbol/date range"):
             load(crossmonth, root, wrong_manifest)

@@ -2,7 +2,7 @@
 
 GitHub 私有仓库：[qunamul-hou/CryptoPatternFusion](https://github.com/qunamul-hou/CryptoPatternFusion)。
 
-论文研究优先。先检验“仅在过去行情中学到的表示，是否改善未来 30 分钟三分类概率”，再独立检查交易成本。当前版本为 **CPU、单币种 BTC、六种可比较基线**，支持最多 93 天的完整月份本地实验，不包含实盘下单。
+论文研究优先。先检验“仅在过去行情中学到的表示，是否改善未来 30 分钟三分类概率”，再独立检查交易成本。当前版本为 **CPU、BTC/ETH/SOL 分别运行、六种可比较基线**，支持每次最多 93 天的完整月份本地实验，不包含实盘下单。
 
 详细的数据、标签、时间切分、研究扩展和待决事项见 [最小实验规格](docs/最小实验规格_2026-10-26.md)。原项目的 2026-10-23 研究规划仍作为长期路线；本目录是可以运行的首批实现。
 
@@ -32,7 +32,20 @@ python -m cpf run --config configs/crossmonth.json
 python -m cpf report --config configs/crossmonth.json
 ```
 
-该配置固定 2025 年 1 月训练、2 月验证、3 月开发评价。六个官方归档共用缓存，但单月与跨月实验各用自己的数据清单，不覆盖原单月清单。`report` 只读取与当前配置一致的最新已完成运行，不重新训练。当前仍为内存内实现；跨年分片、多币种和 D1–D4 调度尚未实现。
+该配置固定 2025 年 1 月训练、2 月验证、3 月开发评价。六个官方归档共用缓存，但单月与跨月实验各用自己的数据清单，不覆盖原单月清单。`report` 只读取与当前配置一致的最新已完成运行，不重新训练。当前仍为内存内实现；跨年分片和 D1–D4 调度尚未实现。
+
+BTC 通过后，以完全相同的日期、标签、模型与成本参数分别运行 ETH 和 SOL：
+
+```bash
+python -m cpf download --config configs/eth_crossmonth.json
+python -m cpf run --config configs/eth_crossmonth.json
+python -m cpf report --config configs/eth_crossmonth.json
+python -m cpf download --config configs/sol_crossmonth.json
+python -m cpf run --config configs/sol_crossmonth.json
+python -m cpf report --config configs/sol_crossmonth.json
+```
+
+三个合约独立拟合、独立回测，清单与运行目录分别保存；共享同一 UTC 日期边界，避免资产间的数据串用。组合账户和跨资产共享模型另行设计。
 
 `download` 从 Binance 官方公共归档获取 2025 年 1 月 BTCUSDT 永续合约 1 分钟行情和资金费率，校验各自 SHA-256。无需交易密钥。`run` 离线使用已校验的原始文件；缺文件、错误配置、空分区和校验失败均会退出，不会制造数据继续训练。
 
@@ -61,6 +74,8 @@ cryptopatternfusion/
 ├── .gitignore
 ├── configs/pilot.json
 ├── configs/crossmonth.json           # 1月训练、2月验证、3月开发评价
+├── configs/eth_crossmonth.json       # ETH，相同日期与参数
+├── configs/sol_crossmonth.json       # SOL，相同日期与参数
 ├── docs/本地跨月操作教程_2026-10-30.md
 ├── docs/最小实验规格_2026-10-26.md
 ├── docs/交付核查_2026-10-26.md

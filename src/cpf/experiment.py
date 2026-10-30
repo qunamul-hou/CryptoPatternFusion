@@ -27,8 +27,10 @@ def write_json(path, value):
 
 
 def validate(config):
-    if config["symbol"] != "BTCUSDT":
-        raise ValueError("v0 pilot supports only BTCUSDT; register multi-asset protocol separately")
+    if config["symbol"] not in ("BTCUSDT", "ETHUSDT", "SOLUSDT"):
+        raise ValueError("Use a registered research asset: BTCUSDT, ETHUSDT or SOLUSDT")
+    if config["symbol"] != "BTCUSDT" and "manifest_path" not in config:
+        raise ValueError("ETH/SOL require their own manifest_path; never reuse the legacy BTC manifest")
     if config["horizon_min"] not in (15, 30, 60) or config["purge_horizon_min"] != 60:
         raise ValueError("Use horizon 15/30/60 and common 60-minute purge")
     if config["context_bars"] != 96 or config["vol_returns"] != 1440:
@@ -186,6 +188,7 @@ def report(config, root):
         table["net_return_percent"] = 100 * table.net_return
         columns = ["model", "log_loss", "macro_f1", "mcc", "net_return_percent", "trade_count"]
         print(f"结果目录：{output}")
+        print(f"合约：{config['symbol']}；数据区间：{config['start']} 至 {config['end']}（UTC，右端不含）")
         print(f"分钟数据：{quality['minute_rows']}；缺分钟：{quality['missing_minutes']}")
         print("各分区样本数：" + json.dumps(quality["partition_counts"], ensure_ascii=False))
         print(f"成本假设：手续费每边 {config['fee_bps_per_side']:g} bps；滑点每边 {slip:g} bps；历史资金费，分钟成交价估值代理")

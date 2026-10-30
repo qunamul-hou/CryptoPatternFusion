@@ -1,0 +1,24 @@
+{
+  "protocol_id": "cpf_sol_crossmonth_v1",
+  "symbol": "SOLUSDT",
+  "start": "2025-01-01",
+  "end": "2025-04-01",
+  "manifest_path": "data/raw/manifests/cpf_sol_crossmonth_v1.json",
+  "splits": {
+    "train": ["2025-01-01", "2025-02-01"],
+    "validation": ["2025-02-01", "2025-03-01"],
+    "dev_eval": ["2025-03-01", "2025-04-01"]
+  },
+  "context_bars": 96,
+  "vol_returns": 1440,
+  "vol_half_life_min": 360,
+  "horizon_min": 30,
+  "purge_horizon_min": 60,
+  "barrier_k": 1.0,
+  "entry_delay_min": 0,
+  "pca_components": 16,
+  "seed": 11,
+  "probability_threshold": 0.55,
+  "fee_bps_per_side": 5.0,
+  "slippage_bps_per_side": [0.0, 2.0, 5.0]
+}
