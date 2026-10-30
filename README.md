@@ -2,7 +2,7 @@
 
 GitHub 私有仓库：[qunamul-hou/CryptoPatternFusion](https://github.com/qunamul-hou/CryptoPatternFusion)。
 
-论文研究优先。先检验“仅在过去行情中学到的表示，是否改善未来 30 分钟三分类概率”，再独立检查交易成本。当前版本为 **CPU、单月 BTC、六种可比较基线**，不包含实盘下单。
+论文研究优先。先检验“仅在过去行情中学到的表示，是否改善未来 30 分钟三分类概率”，再独立检查交易成本。当前版本为 **CPU、单币种 BTC、六种可比较基线**，支持最多 93 天的完整月份本地实验，不包含实盘下单。
 
 详细的数据、标签、时间切分、研究扩展和待决事项见 [最小实验规格](docs/最小实验规格_2026-10-26.md)。原项目的 2026-10-23 研究规划仍作为长期路线；本目录是可以运行的首批实现。
 
@@ -19,9 +19,20 @@ python -m pip install -e . --no-deps
 python -m unittest discover -s tests -v
 python -m cpf download --config configs/pilot.json
 python -m cpf run --config configs/pilot.json
+python -m cpf report --config configs/pilot.json
 ```
 
 本次交付已在此目录创建 `.venv`；可直接激活并运行。完整测试结果和真实数据运行状态见 [交付核查](docs/交付核查_2026-10-26.md)。
+
+2026-10-30 新增跨月本地教程：[按步骤运行三个月 BTC 实验](docs/本地跨月操作教程_2026-10-30.md)。直接执行：
+
+```bash
+python -m cpf download --config configs/crossmonth.json
+python -m cpf run --config configs/crossmonth.json
+python -m cpf report --config configs/crossmonth.json
+```
+
+该配置固定 2025 年 1 月训练、2 月验证、3 月开发评价。六个官方归档共用缓存，但单月与跨月实验各用自己的数据清单，不覆盖原单月清单。`report` 只读取与当前配置一致的最新已完成运行，不重新训练。当前仍为内存内实现；跨年分片、多币种和 D1–D4 调度尚未实现。
 
 `download` 从 Binance 官方公共归档获取 2025 年 1 月 BTCUSDT 永续合约 1 分钟行情和资金费率，校验各自 SHA-256。无需交易密钥。`run` 离线使用已校验的原始文件；缺文件、错误配置、空分区和校验失败均会退出，不会制造数据继续训练。
 
@@ -49,11 +60,13 @@ cryptopatternfusion/
 ├── requirements.lock.txt             # 已验证环境，重新安装时先安装再 -e . --no-deps
 ├── .gitignore
 ├── configs/pilot.json
+├── configs/crossmonth.json           # 1月训练、2月验证、3月开发评价
+├── docs/本地跨月操作教程_2026-10-30.md
 ├── docs/最小实验规格_2026-10-26.md
 ├── docs/交付核查_2026-10-26.md
 ├── src/cpf/
 │   ├── __init__.py
-│   ├── __main__.py                    # download / run
+│   ├── __main__.py                    # download / run / report
 │   ├── data.py                        # 官方归档、校验、解析、聚合
 │   ├── events.py                      # 过去特征、自动标签、严格分区
 │   ├── experiment.py                  # 六个基线、训练记录、统一评价

@@ -25,6 +25,10 @@ def utc_ms(value):
     return pd.Timestamp(value, tz="UTC").value // 1_000_000
 
 
+def manifest_path(config, root):
+    return Path(root) / config.get("manifest_path", "data/raw/manifest.json")
+
+
 def fetch(url):
     for attempt in range(3):
         try:
@@ -63,8 +67,11 @@ def download(config, root):
                 temporary.replace(path)
             records.append({"kind": kind, "path": str(path.relative_to(root)),
                             "url": url, "sha256": expected, "bytes": len(content)})
-    manifest = {"verified_at_utc": datetime.now(timezone.utc).isoformat(), "objects": records}
-    (raw / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    manifest = {"verified_at_utc": datetime.now(timezone.utc).isoformat(), "objects": records,
+                "request": {key: config[key] for key in ("symbol", "start", "end")}}
+    destination = manifest_path(config, root)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(json.dumps(manifest, indent=2) + "\n")
     return manifest
 
 
@@ -81,9 +88,14 @@ def read_zip(path, names=None):
 
 
 def load(config, root, manifest):
+    request = {key: config[key] for key in ("symbol", "start", "end")}
+    if "request" in manifest and manifest["request"] != request:
+        raise ValueError("Manifest belongs to a different symbol/date range; download with this config first")
     frames, funding = [], []
     for item in manifest["objects"]:
         path = Path(root) / item["path"]
+        if not path.name.startswith(config["symbol"] + "-"):
+            raise ValueError(f"Unexpected symbol in manifest: {path.name}")
         if sha256(path.read_bytes()) != item["sha256"]:
             raise ValueError(f"Raw bytes changed: {path}")
         frame = read_zip(path, COLUMNS if item["kind"] == "klines" else None)
@@ -125,7 +137,14 @@ def load(config, root, manifest):
     rates["mark_price_proxy"] = minutes.open.reindex(keys).to_numpy()
     if not np.isfinite(rates.mark_price_proxy).all():
         raise ValueError("Missing funding valuation prices")
-    audit = {"minute_rows": len(minutes), "missing_minutes": len(missing),
+    month_names = pd.to_datetime(minutes.index, unit="ms", utc=True).strftime("%Y-%m")
+    funding_months = pd.to_datetime(rates.funding_time_ms, unit="ms", utc=True).dt.strftime("%Y-%m")
+    monthly = {}
+    for month, frame in minutes.groupby(month_names):
+        monthly[month] = {"expected_minutes": len(frame), "observed_minutes": int(frame.close.notna().sum()),
+                          "missing_minutes": int(frame.close.isna().sum()),
+                          "funding_records": int((funding_months == month).sum())}
+    audit = {"minute_rows": len(minutes), "missing_minutes": len(missing), "by_month": monthly,
              "missing_starts_ms": missing.tolist(), "funding_rows": len(rates),
              "funding_valuation": "trade_minute_open_proxy"}
     return minutes, rates, audit

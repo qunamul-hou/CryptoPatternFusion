@@ -17,7 +17,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from .data import load, sha256, utc_ms
+from .data import load, manifest_path, sha256, utc_ms
 from .events import build
 from .evaluate import CLASSES, backtest, probability_metrics, signals
 
@@ -52,16 +52,20 @@ def validate(config):
         previous = b
     if previous != utc_ms(config["end"]):
         raise ValueError("Splits must cover the requested data range")
-    # ponytail: single-month in-memory pilot; add monthly shards and fold runner after pilot acceptance.
-    start = pd.Timestamp(config["start"])
-    if start.day != 1 or pd.Timestamp(config["end"]) != start + pd.offsets.MonthBegin(1):
-        raise ValueError("v0 intentionally accepts exactly one complete calendar month")
+    # ponytail: bounded in-memory tutorial; add monthly shards before multi-year research folds.
+    start, end = pd.Timestamp(config["start"]), pd.Timestamp(config["end"])
+    if start.day != 1 or end.day != 1 or start != start.normalize() or end != end.normalize() or start >= end:
+        raise ValueError("Use positive UTC intervals covering complete calendar months")
+    if (end - start).days > 93:
+        raise ValueError("The local tutorial supports up to 93 days; multi-year folds need chunked storage")
+    path = Path(config.get("manifest_path", "data/raw/manifest.json"))
+    if path.is_absolute() or ".." in path.parts:
+        raise ValueError("manifest_path must stay inside the project directory")
 
 
 def run(config, root):
     validate(config)
-    manifest_path = root / "data/raw/manifest.json"
-    manifest = json.loads(manifest_path.read_text())
+    manifest = json.loads(manifest_path(config, root).read_text())
     minutes, funding, audit = load(config, root, manifest)
     events, sequence, summaries, exclusions = build(minutes, config)
     run_id = config["protocol_id"] + "_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "_" + uuid.uuid4().hex[:8]
@@ -163,3 +167,30 @@ def run(config, root):
     pd.DataFrame(summaries_table).to_csv(output / "comparison.csv", index=False)
     write_json(output / "status.json", {"status": "completed", "run_id": run_id})
     return output
+
+
+def report(config, root):
+    """Show the latest completed run with this exact config, without retraining."""
+    for output in sorted((root / "artifacts").glob(config["protocol_id"] + "_*"), reverse=True):
+        status_path, config_path = output / "status.json", output / "config.json"
+        if not status_path.exists() or not config_path.exists():
+            continue
+        if json.loads(status_path.read_text()).get("status") != "completed":
+            continue
+        if json.loads(config_path.read_text()) != config:
+            continue
+        quality = json.loads((output / "quality.json").read_text())
+        table = pd.read_csv(output / "comparison.csv")
+        slip = 2.0 if 2.0 in config["slippage_bps_per_side"] else config["slippage_bps_per_side"][0]
+        table = table[(table.partition == "dev_eval") & (table.slip_bps_per_side == slip)].copy()
+        table["net_return_percent"] = 100 * table.net_return
+        columns = ["model", "log_loss", "macro_f1", "mcc", "net_return_percent", "trade_count"]
+        print(f"结果目录：{output}")
+        print(f"分钟数据：{quality['minute_rows']}；缺分钟：{quality['missing_minutes']}")
+        print("各分区样本数：" + json.dumps(quality["partition_counts"], ensure_ascii=False))
+        print(f"成本假设：手续费每边 {config['fee_bps_per_side']:g} bps；滑点每边 {slip:g} bps；历史资金费，分钟成交价估值代理")
+        print("以下是开发评价结果，不是论文最终留出：")
+        print(table[columns].to_string(index=False, float_format=lambda value: f"{value:.6f}"))
+        print("详细文件：comparison.csv（模型比较）、quality.json（数据质量）、*_trades.csv（逐笔交易）")
+        return output
+    raise ValueError("No completed run matches this config; run the experiment first")

@@ -3,12 +3,12 @@ import json
 from pathlib import Path
 
 from .data import download
-from .experiment import run, validate
+from .experiment import report, run, validate
 
 
 def main():
     parser = argparse.ArgumentParser(description="CryptoPatternFusion CPU pilot")
-    parser.add_argument("command", choices=["download", "run"])
+    parser.add_argument("command", choices=["download", "run", "report"])
     parser.add_argument("--config", default="configs/pilot.json")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
@@ -17,6 +17,9 @@ def main():
         config_path = root / config_path
     config = json.loads(config_path.read_text())
     validate(config)
+    if args.command == "report":
+        report(config, root)
+        return
     result = download(config, root) if args.command == "download" else run(config, root)
     print(f"Verified {len(result['objects'])} official objects" if args.command == "download" else f"Completed: {result}")
 

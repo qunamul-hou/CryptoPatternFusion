@@ -6,12 +6,29 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from cpf.data import MINUTE_MS, five_minute_bars, utc_ms
+from cpf.data import MINUTE_MS, five_minute_bars, load, manifest_path, utc_ms
 from cpf.events import build, label_path, partition, trailing_sigma
 from cpf.evaluate import backtest, probability_metrics
+from cpf.experiment import validate
 
 
 class ProtocolTests(unittest.TestCase):
+    def test_crossmonth_config_and_manifest_isolation(self):
+        root = Path(__file__).resolve().parents[1]
+        pilot = json.loads((root / "configs/pilot.json").read_text())
+        crossmonth = json.loads((root / "configs/crossmonth.json").read_text())
+        validate(pilot)
+        validate(crossmonth)
+        self.assertNotEqual(manifest_path(pilot, root), manifest_path(crossmonth, root))
+        wrong_manifest = {"request": {key: pilot[key] for key in ("symbol", "start", "end")}}
+        with self.assertRaisesRegex(ValueError, "different symbol/date range"):
+            load(crossmonth, root, wrong_manifest)
+        too_large = json.loads(json.dumps(crossmonth))
+        too_large["end"] = "2026-01-01"
+        too_large["splits"]["dev_eval"][1] = "2026-01-01"
+        with self.assertRaisesRegex(ValueError, "93 days"):
+            validate(too_large)
+
     def test_aggregation_uses_completed_five_minutes(self):
         frame = pd.DataFrame({"open": np.arange(1, 7), "high": np.arange(1, 7) + 1,
                              "low": np.arange(1, 7) - 0.5, "close": np.arange(1, 7) + 0.5,
