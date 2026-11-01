@@ -8,7 +8,8 @@ from .experiment import report, run, validate
 
 def main():
     parser = argparse.ArgumentParser(description="CryptoPatternFusion CPU pilot")
-    parser.add_argument("command", choices=["download", "run", "report"])
+    parser.add_argument("command", choices=["download", "run", "report",
+                        "walkforward-download", "walkforward-run", "walkforward-report"])
     parser.add_argument("--config", default="configs/pilot.json")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
@@ -16,6 +17,10 @@ def main():
     if not config_path.is_absolute():
         config_path = root / config_path
     config = json.loads(config_path.read_text())
+    if args.command.startswith("walkforward-"):
+        from .walkforward import execute
+        execute(args.command.removeprefix("walkforward-"), config, root)
+        return
     validate(config)
     if args.command == "report":
         report(config, root)

@@ -1,0 +1,13 @@
+{
+  "suite_id": "cpf_local_walkforward_v1",
+  "base_configs": [
+    "configs/crossmonth.json",
+    "configs/eth_crossmonth.json",
+    "configs/sol_crossmonth.json"
+  ],
+  "first_train_month": "2025-01-01",
+  "fold_count": 4,
+  "block_days": 7,
+  "bootstrap_repetitions": 2000,
+  "bootstrap_seed": 11
+}
