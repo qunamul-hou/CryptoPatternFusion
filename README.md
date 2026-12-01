@@ -20,7 +20,7 @@
 - **Leakage Prevention (Canonical Shape-Group Hashing):** Every curve is `[0, 1]`-normalized, quantized to `0.001`, canonicalized across 4 symmetries (identity, time-reverse, price-inversion, combined), and SHA-256 grouped into **150,519 distinct shape groups** before partitioning (`Train: 105,241` / `Val: 22,751` / `Test: 22,722`; **0 cross-split group overlap**).
 - **Matched Paired & Perturbation Evaluation:** All 6 models are evaluated on the exact same `source_row`-aligned 22,722 test curves, with **10,000-draw paired shape-group bootstrap** (22,704 test groups, seed `1729`) and matched Gaussian perturbations (`σ ∈ {0%, 1%, 3%, 5%, 10%, 20%}` of each curve's price range, 3 noise seeds `101 / 202 / 303` shared identically across `5-NN`, `1D-CNN`, and `GASF-CNN`).
 
-![Recognition Pathways & Row 63,297 Probabilities](docs/figures/fig1_mechanism.png)
+![Recognition Pathways & Row 63,297 Probabilities](docs/figures/fig2_mechanism.png)
 
 ### Clean Synthetic Test Results (22,722 Curves)
 
@@ -36,7 +36,7 @@
 - **UpSet Error-Set Anatomy:** Across the top 3 models, the union of clean errors is only **41** curves; **`5-NN` has 0 unique errors** (all 13 `5-NN` errors are a strict subset of CNN errors, with 8 shared by all three).
 - **Paired Bootstrap 95% CIs (percentage points):** `5-NN − 1D-CNN = +0.0531 [+0.0180, +0.0888]`, `5-NN − GASF-CNN = +0.0752 [+0.0355, +0.1192]`, while `1D-CNN − GASF-CNN = +0.0221 [−0.0221, +0.0666]` crosses zero.
 
-![Clean Benchmark Landscape & UpSet Error Overlap](docs/figures/fig2_benchmark_clean.png)
+![Clean Benchmark Landscape & UpSet Error Overlap](docs/figures/fig3_benchmark_clean.png)
 
 ### Noise Stress Testing, Alluvial Error Flow & Deep Mechanistic Evaluation
 
@@ -55,19 +55,21 @@
   - Expected Calibration Error (`ECE`): **`0.0028`** (`GASF-CNN`) vs `0.0223` (`1D-CNN`, ~8× worse overconfidence); Brier Score: **`0.0383`** vs `0.1031`.
   - Selective Classification Risk at 90% Coverage: **`0.38%`** (`GASF-CNN`, `AURC = 0.00142`) vs `3.50%` (`1D-CNN`, `AURC = 0.00838` — **9.3× higher risk**).
 
-![Noise Spectrum & 5-Class Recall Trajectories](docs/figures/fig5_noise_landscape.png)
+![Noise Spectrum & 5-Class Recall Trajectories](docs/figures/fig7_noise_landscape.png)
 
-![20% Noise Confusion Matrices & Alluvial Error Flow](docs/figures/fig6_confusion_alluvial.png)
+![20% Noise Confusion Matrices & Alluvial Error Flow](docs/figures/fig8_confusion_alluvial.png)
 
-![48-D Latent Manifold Drift, Calibration & Selective Risk-Coverage](docs/figures/fig7_latent_calibration.png)
+![48-D Latent Manifold Drift, Calibration & Selective Risk-Coverage](docs/figures/fig9_latent_calibration.png)
 
 <details>
-<summary><b>Additional Evaluation Figures (Paired Bootstrap, Training Dynamics, Morphology Envelopes & Row 90,363 Attribution)</b></summary>
+<summary><b>Additional Evaluation Figures (5-Class Envelopes, Paired Bootstrap, Training Dynamics, Row 90,363 Attribution & Entropy)</b></summary>
 
-![Paired Bootstrap Ridges & Clean Confusion Directions](docs/figures/fig4_paired_bootstrap.png)
-![Training Dynamics & Cosine Schedule](docs/figures/fig3_training_dynamics.png)
-![5-Class Envelopes & Mean GASF Fingerprints](docs/figures/app_fig1_morphology_gasf.png)
-![Row 90,363 Double-Bottom Collapse Attribution](docs/figures/app_fig2_db_mechanistic_case.png)
+![5-Class Envelopes & Mean GASF Fingerprints](docs/figures/fig1_morphology_gasf.png)
+![Paired Bootstrap Ridges & Clean Confusion Directions](docs/figures/fig5_paired_bootstrap.png)
+![Training Dynamics & Cosine Schedule](docs/figures/fig4_training_dynamics.png)
+![Row 63,297 Occlusion Sensitivity](docs/figures/fig6_case63297_occlusion.png)
+![Row 90,363 Double-Bottom Collapse Attribution](docs/figures/fig10_db_mechanistic_case.png)
+![Decision Margin & Predictive Shannon Entropy](docs/figures/fig11_margin_entropy.png)
 
 </details>
 
