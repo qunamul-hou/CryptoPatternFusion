@@ -1,0 +1,19 @@
+{
+  "run_name": "cpf_pattern_patchtst_smoke_v1",
+  "architecture": "patchtst",
+  "pattern_config": "configs/pattern_smoke_v1.json",
+  "cpu_baseline_run": "artifacts/cpf_pattern_smoke_v1_20261112T104825_33c022f3",
+  "tcn_baseline_run": "artifacts/cpf_pattern_tcn_smoke_v1_20261120T101157_de8bce17",
+  "device": "cuda",
+  "epochs": 5,
+  "patch_len": 12,
+  "stride": 12,
+  "d_model": 32,
+  "n_heads": 4,
+  "n_layers": 2,
+  "d_ff": 64,
+  "dropout": 0.1,
+  "learning_rate": 0.001,
+  "weight_decay": 0.0001,
+  "seed": 11
+}

@@ -1,0 +1,16 @@
+{
+  "protocol_id": "cpf_pattern_smoke_v1",
+  "purpose": "engineering_smoke_only_not_independent_research_evaluation",
+  "bundle_path": "reports/cpf_pattern_btc96_v2/d44c87c32d59/samples.json",
+  "annotations_path": "reports/cpf_pattern_btc96_v2/d44c87c32d59/annotation_revision_a13a73886e40/annotations_corrected.json",
+  "expected_bundle_sha256": "d44c87c32d592e8bbb717989e20fd554eca593bead7d2eb6c9570fb775012c71",
+  "expected_annotations_sha256": "a13a73886e4013b08782c2fde96bd0f089e16883463d17395659d68813de5bda",
+  "labels": ["head_shoulders_top", "head_shoulders_bottom", "double_top", "double_bottom", "other"],
+  "uncertain_policy": "exclude_from_supervised_fit_and_metrics",
+  "train_fraction": 0.6,
+  "validation_fraction": 0.2,
+  "pca_components": 4,
+  "logistic_C": 1.0,
+  "main_model": "seq_lr",
+  "seed": 11
+}

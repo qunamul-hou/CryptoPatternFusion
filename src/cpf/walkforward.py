@@ -135,11 +135,16 @@ def per_sample_losses(output, model, events):
     return -np.log(np.clip(p_true, eps, 1 - eps))
 
 
-def compare(suite, plan, root):
+def require_runs(plan, root):
     matched = [(item, matching_run(item["config"], root)) for item in plan]
     missing = [f"{i['config']['symbol']}/{i['fold']}" for i, p in matched if p is None]
     if missing:
         raise ValueError("Run the suite first; missing compatible runs: " + ", ".join(missing))
+    return matched
+
+
+def compare(suite, plan, root):
+    matched = require_runs(plan, root)
     rows, daily_rows, run_index = [], [], []
     for item, output in matched:
         config, fold = item["config"], item["fold"]
@@ -224,6 +229,9 @@ def execute(action, suite, root):
     plan = build_plan(suite, root)
     if action == "report":
         return compare(suite, plan, root)
+    if action == "cost-report":
+        from .costs import report_costs
+        return report_costs(suite, require_runs(plan, root), root)
     for number, item in enumerate(plan, 1):
         config, fold = item["config"], item["fold"]
         print(f"[{number}/{len(plan)}] {config['symbol']} {fold}，评价 {config['splits']['dev_eval']}", flush=True)

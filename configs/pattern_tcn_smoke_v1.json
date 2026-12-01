@@ -1,0 +1,12 @@
+{
+  "run_name": "cpf_pattern_tcn_smoke_v1",
+  "pattern_config": "configs/pattern_smoke_v1.json",
+  "cpu_baseline_run": "artifacts/cpf_pattern_smoke_v1_20261112T104825_33c022f3",
+  "device": "cuda",
+  "epochs": 5,
+  "channels": 8,
+  "dropout": 0.1,
+  "learning_rate": 0.001,
+  "weight_decay": 0.0001,
+  "seed": 11
+}

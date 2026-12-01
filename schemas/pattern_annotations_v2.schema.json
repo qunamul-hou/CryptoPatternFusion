@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CryptoPatternFusion four-pattern human annotation export v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "protocol_id", "bundle_sha256", "definition_version", "annotations"],
+  "properties": {
+    "schema_version": {"const": "cpf.pattern_annotations.v2"},
+    "protocol_id": {"type": "string", "minLength": 1},
+    "bundle_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "definition_version": {"type": "string", "minLength": 1},
+    "annotations": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/annotation"}}
+  },
+  "$defs": {
+    "annotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sample_id", "pattern_label", "anchor_indices", "formation_status", "breakout_direction", "confidence", "annotator_id", "annotated_at_utc"],
+      "properties": {
+        "sample_id": {"type": "string", "pattern": "^[0-9a-f]{24}$"},
+        "pattern_label": {"enum": ["head_shoulders_top", "head_shoulders_bottom", "double_top", "double_bottom", "other", "uncertain"]},
+        "anchor_indices": {"type": "array", "uniqueItems": true, "items": {"type": "integer", "minimum": 2, "maximum": 93}},
+        "formation_status": {"enum": ["forming", "breakout_observed", "uncertain", "not_applicable"]},
+        "breakout_direction": {"enum": ["up", "down", "none", "uncertain", "not_applicable"]},
+        "confidence": {"enum": ["high", "medium", "low"]},
+        "annotator_id": {"type": "string", "pattern": "\\S"},
+        "annotated_at_utc": {"type": "string", "format": "date-time", "pattern": "(Z|\\+00:00)$"},
+        "notes": {"type": "string"}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"pattern_label": {"enum": ["head_shoulders_top", "head_shoulders_bottom"]}}},
+          "then": {"properties": {"anchor_indices": {"minItems": 5, "maxItems": 5}}}
+        },
+        {
+          "if": {"properties": {"pattern_label": {"enum": ["double_top", "double_bottom"]}}},
+          "then": {"properties": {"anchor_indices": {"minItems": 3, "maxItems": 3}}}
+        },
+        {
+          "if": {"properties": {"pattern_label": {"enum": ["other", "uncertain"]}}},
+          "then": {"properties": {"anchor_indices": {"maxItems": 0}, "formation_status": {"const": "not_applicable"}, "breakout_direction": {"const": "not_applicable"}}},
+          "else": {"properties": {"formation_status": {"enum": ["forming", "breakout_observed", "uncertain"]}}}
+        },
+        {
+          "if": {"properties": {"formation_status": {"const": "forming"}}},
+          "then": {"properties": {"breakout_direction": {"const": "none"}}}
+        },
+        {
+          "if": {"properties": {"formation_status": {"const": "uncertain"}}},
+          "then": {"properties": {"breakout_direction": {"const": "uncertain"}}}
+        },
+        {
+          "if": {"properties": {"formation_status": {"const": "breakout_observed"}, "pattern_label": {"enum": ["head_shoulders_top", "double_top"]}}},
+          "then": {"properties": {"breakout_direction": {"const": "down"}}}
+        },
+        {
+          "if": {"properties": {"formation_status": {"const": "breakout_observed"}, "pattern_label": {"enum": ["head_shoulders_bottom", "double_bottom"]}}},
+          "then": {"properties": {"breakout_direction": {"const": "up"}}}
+        }
+      ]
+    }
+  }
+}

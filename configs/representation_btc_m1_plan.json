@@ -1,0 +1,67 @@
+{
+  "file_role": "experiment_settings_proposal_only",
+  "implementation_status": "deferred_pattern_recognition_first",
+  "plan_id": "cpf_representation_btc_m1_v1",
+  "research_task": "predict_30_minute_first_barrier_from_past_8_hours",
+  "user_choices_status": "confirmed_pattern_recognition_first_and_delay_0_main",
+  "base_config": "configs/crossmonth.json",
+  "baseline_run": "artifacts/cpf_btc_crossmonth_v1_20261101T151654_ecea8da2",
+  "supervised_tcn_run": "artifacts/cpf_tcn_btc_m1_v1_20261109T020559_1ebd890e",
+  "seeds": [11, 23, 47],
+  "new_groups": ["random_tsencoder_frozen_lr", "ts2vec_frozen_lr"],
+  "source": {
+    "repository": "https://github.com/zhihanyue/ts2vec",
+    "commit": "b0088e14a99706c05451316dc6db8d3da9351163",
+    "license": "MIT",
+    "compatibility_status": "not_yet_runtime_tested"
+  },
+  "encoder": {
+    "class": "TSEncoder",
+    "input_dims": 5,
+    "hidden_dims": 32,
+    "output_dims": 32,
+    "depth": 4,
+    "encoding_window": "full_series",
+    "inference_mask": "all_true",
+    "inference_training_mode": false,
+    "input_scope": "one_completed_96_bar_window_per_instance"
+  },
+  "pretraining": {
+    "fit_partition": "train",
+    "direction_labels_used": false,
+    "n_iters": 600,
+    "batch_size": 16,
+    "learning_rate": 0.001,
+    "optimizer": "AdamW",
+    "weight_decay": 0.01,
+    "max_train_length": 96,
+    "temporal_unit": 0,
+    "mask_mode": "binomial",
+    "mask_keep_probability": 0.5,
+    "hierarchical_loss_alpha": 0.5,
+    "checkpoint_selection": "final_fixed_iteration_swa_encoder",
+    "weight_audit_every_steps": 100
+  },
+  "linear_head": {
+    "pipeline": ["StandardScaler", "LogisticRegression"],
+    "C": 1.0,
+    "max_iter": 1000,
+    "class_weight": null,
+    "fit_partition": "train_with_unambiguous_labels",
+    "encoder_frozen": true,
+    "probability_classes": [-1, 0, 1]
+  },
+  "primary_comparison": "paired_seed_log_loss_random_encoder_minus_pretrained_encoder",
+  "input_scaler_fit_partition": "train_only_pooled_feature_scaler",
+  "entry_delay": {
+    "main_minutes": 0,
+    "later_sensitivity_minutes": 1,
+    "sensitivity_status": "optional_later_protocol_not_scheduled"
+  },
+  "engineering_pilot": {
+    "seed": 11,
+    "n_iters": 10,
+    "research_result": false,
+    "purpose": "verify_interfaces_and_measure_runtime_before_full_training"
+  }
+}

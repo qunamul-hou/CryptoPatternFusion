@@ -1,0 +1,34 @@
+{
+  "protocol_id": "cpf_pattern_btc96_v1",
+  "source_config": "configs/pilot.json",
+  "source_events": "artifacts/cpf_tcn_btc_m1_v1_20261109T020559_1ebd890e/events.csv.gz",
+  "calibration_partition": "train",
+  "context_bars": 96,
+  "seed": 11,
+  "requested_per_source": 10,
+  "minimum_window_gap_bars": 96,
+  "labels": ["head_shoulders_top", "double_bottom", "other", "uncertain"],
+  "formation_statuses": ["forming", "breakout_observed", "uncertain", "not_applicable"],
+  "geometry_basis": "completed_five_minute_close_prices",
+  "candidate_rules": {
+    "atr_bars": 14,
+    "pivot_distance": 3,
+    "pivot_confirm_bars": 2,
+    "prominence_atr": 1.0,
+    "similarity_atr": 0.75,
+    "minimum_head_gap_atr": 1.0,
+    "minimum_rebound_atr": 2.0,
+    "minimum_span_bars": 12,
+    "maximum_span_bars": 72,
+    "maximum_last_pivot_age_bars": 24,
+    "pretrend_bars": 6,
+    "pretrend_atr": 1.0
+  },
+  "human_status_rule": {
+    "pivot_confirm_bars": 2,
+    "consecutive_breakout_closes": 2,
+    "breakout_buffer_atr": 0.25
+  },
+  "price_prediction_entry_delay_min": 0,
+  "purpose": "human_annotation_calibration_only_not_model_training_or_test"
+}

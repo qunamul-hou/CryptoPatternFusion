@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CryptoPatternFusion · 形态实验标注</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#192c40;font:15px/1.6 system-ui,-apple-system,sans-serif}main{max-width:1440px;margin:auto;padding:26px}h1{font-size:25px;margin:0}h2{font-size:18px;margin:0 0 10px}p{margin:8px 0}.muted{color:#596c80;font-size:13px}.card{background:white;border:1px solid #dce3eb;border-radius:14px;padding:20px;margin-top:18px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px}.layout .card{margin-top:0}label{display:block;font-weight:600;margin-top:14px}input,select,textarea{width:100%;font:inherit;padding:9px;border:1px solid #bac6d3;border-radius:6px;background:white;color:inherit}textarea{height:74px}button{font:inherit;cursor:pointer;padding:8px 13px;border:1px solid #bbc8d7;border-radius:7px;background:#fff;color:#20384f}button.primary{background:#195eb5;color:white;border-color:#195eb5}button:disabled{opacity:.45;cursor:default}.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.top{justify-content:space-between;margin-bottom:14px}#chart{width:100%;display:block;touch-action:manipulation;cursor:crosshair}#message{min-height:28px;font-weight:600;color:#9e3c18}.pill{padding:4px 10px;background:#e8f0fa;border-radius:20px;color:#23568e}.guide{display:grid;grid-template-columns:1fr 1fr;gap:24px}.guide svg{width:220px;height:70px;display:block}details{margin:12px 0}summary{cursor:pointer;font-weight:600}#anchorInfo{min-height:52px}@media(max-width:950px){.layout,.guide{grid-template-columns:1fr}main{padding:14px}}
+</style>
+<main>
+<div class="row top"><div><h1>先看形，再标注</h1><div class="muted" id="batchInfo">BTCUSDT · 每根 5 分钟 · 96 根已完成 K 线 · 定义校准批次</div></div><span class="pill" id="progress"></span></div>
+<div class="card" style="margin:0 0 18px"><strong>这些图尚未标注。</strong>只根据眼前的价格形状判断，不猜后续收益。先做 3–5 张；拿不准就选“不确定”。<br><span class="muted">“未突破”也可以是目标形态；是否突破颈线另填。规则筛选结果不会显示给标注者，也不会自动成为答案。</span></div>
+<div class="layout">
+<section class="card">
+<div class="row top"><h2 id="sampleTitle"></h2><span class="muted" id="savedState"></span></div>
+<div id="timeInfo" class="muted"></div>
+<svg id="chart" viewBox="0 0 1000 470" role="img" aria-label="历史蜡烛图。选目标形态后，按时间顺序点击关键转折点。"></svg>
+<div class="row"><button id="undoAnchor">撤销上一点</button><button id="clearAnchors">清除转折点</button><span class="muted">红涨绿跌；蓝线为收盘价。点位按蓝线取值，不按影线。</span></div>
+<p id="anchorInfo"></p><p class="muted">每个转折点左右各需至少 2 根窗口内 K 线供确认，前两根／后两根不可选。</p>
+<div id="message" role="status" aria-live="polite"></div>
+<div class="row"><button id="prev">上一个</button><button id="next">下一个（不保存）</button><button class="primary" id="save">保存并继续</button></div>
+<p class="muted">翻页不会自动保存当前修改。保存后会暂存在本浏览器；请及时导出文件备份。</p>
+</section>
+<aside class="card">
+<label for="annotator">标注者代号</label><input id="annotator" value="reviewer_1" autocomplete="off">
+<label for="label">形态类别</label><select id="label"><option value="">请选择</option></select>
+<label for="status">截至窗口末端的状态</label><select id="status"><option value="">请选择</option><option value="forming">结构可见，未确认突破</option><option value="breakout_observed">窗口内已确认突破颈线</option><option value="uncertain">突破状态不确定</option><option value="not_applicable">不适用（其他／不确定）</option></select>
+<label for="confidence">对本次标签的把握</label><select id="confidence"><option value="">请选择</option><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select>
+<label for="notes">备注（可空）</label><textarea id="notes" placeholder="例如：右肩不清楚；颈线太倾斜"></textarea>
+<hr style="border:0;border-top:1px solid #e0e6ee;margin:24px 0 15px">
+<button id="export" class="primary">导出已保存的标注</button><p class="muted">可以只导出已完成的几张，不需要一次全部做完。</p>
+<button id="resume">载入上次导出文件</button><input id="importFile" type="file" accept=".json,application/json" hidden>
+</aside>
+</div>
+<section class="card">
+<h2>这一版怎样认形态</h2>
+<div class="guide">
+<div data-pattern="head_shoulders_top"><strong>头肩顶：依次点击 5 个点</strong><svg viewBox="0 0 220 70" aria-label="头肩顶示意"><path d="M4 62 L35 26 L65 48 L108 5 L148 48 L181 27 L215 61" fill="none" stroke="#235fb0" stroke-width="3"/><path d="M45 48 H215" stroke="#8895a7" stroke-dasharray="5 4"/></svg>左肩顶 → 谷底1 → 头部顶 → 谷底2 → 右肩顶。此前有上涨，头部高于两肩。颈线连接两个谷底，确认突破方向向下。</div>
+<div data-pattern="head_shoulders_bottom"><strong>头肩底：依次点击 5 个点</strong><svg viewBox="0 0 220 70" aria-label="头肩底示意"><path d="M4 8 L35 44 L65 22 L108 65 L148 22 L181 43 L215 9" fill="none" stroke="#235fb0" stroke-width="3"/><path d="M45 22 H215" stroke="#8895a7" stroke-dasharray="5 4"/></svg>左肩底 → 反弹顶1 → 头部底 → 反弹顶2 → 右肩底。此前有下跌，头部低于两肩。颈线连接两个反弹顶，确认突破方向向上。</div>
+<div data-pattern="double_top"><strong>双顶：依次点击 3 个点</strong><svg viewBox="0 0 220 70" aria-label="双顶示意"><path d="M4 65 L49 10 L104 50 L159 11 L215 65" fill="none" stroke="#235fb0" stroke-width="3"/><path d="M65 50 H215" stroke="#8895a7" stroke-dasharray="5 4"/></svg>第一个顶 → 中间回落谷底 → 第二个顶。此前有上涨，两顶大致同高。颈线为中间谷底的水平线，确认突破方向向下。</div>
+<div data-pattern="double_bottom"><strong>双底：依次点击 3 个点</strong><svg viewBox="0 0 220 70" aria-label="双底示意"><path d="M4 5 L49 60 L104 20 L159 59 L215 5" fill="none" stroke="#235fb0" stroke-width="3"/><path d="M65 20 H215" stroke="#8895a7" stroke-dasharray="5 4"/></svg>第一个底 → 中间反弹顶 → 第二个底。此前有下跌，两底大致同高。颈线为中间反弹顶的水平线，确认突破方向向上。</div>
+</div>
+<details><summary>怎样记录突破与不确定</summary><p>以上为示意，不是真实行情。形态和点位按收盘价蓝线判断。头肩顶／双顶向下穿过颈线，头肩底／双底向上穿过颈线；最后一个转折点之后，窗口内至少连续 2 根收盘价越过颈线，并超过 0.25 倍 ATR14，才记“已确认突破”。ATR14 是图中最后 14 根的平均真实波幅。不要查看窗口之外的数据。</p><p>点满后灰色虚线显示颈线。选“未确认突破”表示几何结构已可辨认、当前尚未满足突破规则，并非让你预测尚未出现的右肩或第二个顶／底。“其他”包括趋势、其他形态和没有目标形态；模棱两可的图选“不确定”，不强行归入其他。</p><p>一张图只标一个主结构；如果多个目标结构并存而无法确定主结构，选“不确定”并备注。形态相似程度和此前趋势需人工核对；保存检查仅防止峰谷顺序、头部位置等基本错误，不会替你认定形态。</p></details>
+</section>
+</main>
+<script id="patternData" type="application/json">__PATTERN_DATA__</script>
+<script>
+'use strict';
+const bundle=JSON.parse(document.getElementById('patternData').textContent);
+const el=id=>document.getElementById(id), samples=bundle.samples;
+const v2=bundle.schema_version==='cpf.pattern_annotations.v2';
+const storageKey=(v2?'cpf_pattern_review_v2_':'cpf_pattern_review_v1_')+bundle.bundle_sha256;
+const definitions=bundle.label_definitions||{
+  head_shoulders_top:{display_name:'头肩顶',anchor_names:['左肩顶','谷底1','头部顶','谷底2','右肩顶'],polarity:1},
+  double_bottom:{display_name:'双底',anchor_names:['底1','反弹顶','底2'],polarity:-1}
+};
+const names=Object.fromEntries(Object.entries(definitions).map(([key,value])=>[key,value.anchor_names]));
+const allowedLabels=bundle.labels||[...Object.keys(names),'other','uncertain'];
+for(const key of allowedLabels){const option=document.createElement('option');option.value=key;option.textContent=definitions[key]?.display_name||({other:'其他／无目标形态',uncertain:'不确定'})[key];el('label').appendChild(option);}
+document.querySelectorAll('[data-pattern]').forEach(node=>node.hidden=!names[node.dataset.pattern]);
+el('batchInfo').textContent=(v2?'四类标注 v2':'两类标注 v1')+' · BTCUSDT · 每根 5 分钟 · 96 根已完成 K 线 · 定义校准批次';
+let position=0, anchors=[], saved={}, storageAvailable=true;
+function message(text){el('message').textContent=text;}
+function direction(label,status){return status==='breakout_observed'?(definitions[label].polarity===1?'down':'up'):({forming:'none',uncertain:'uncertain',not_applicable:'not_applicable'})[status];}
+function validGeometry(label,points,sample){
+  if(!points.length)return true;
+  const values=points.map(p=>definitions[label].polarity*sample.bars[p][3]);
+  return values.slice(0,-1).every((v,i)=>(v-values[i+1])*((-1)**i)>0)
+    &&(values.length!==5||values[2]>Math.max(values[0],values[4]));
+}
+function validRecord(r){
+  if(!r||!samples.some(s=>s.sample_id===r.sample_id))return false;
+  if(!allowedLabels.includes(r.pattern_label))return false;
+  if(v2){const required=['sample_id','pattern_label','anchor_indices','formation_status','breakout_direction','confidence','annotator_id','annotated_at_utc'];if(required.some(k=>!(k in r))||Object.keys(r).some(k=>!required.includes(k)&&k!=='notes'))return false;}
+  const n=names[r.pattern_label]?.length||0, a=r.anchor_indices;
+  const confirm=bundle.status_rule.pivot_confirm_bars||2;
+  return Array.isArray(a)&&a.length===n&&a.every((p,i)=>Number.isInteger(p)&&p>=confirm&&p<96-confirm&&(!i||p>a[i-1]))
+    &&(n?['forming','breakout_observed','uncertain'].includes(r.formation_status):r.formation_status==='not_applicable')
+    &&['high','medium','low'].includes(r.confidence)&&typeof r.annotator_id==='string'&&r.annotator_id.trim()
+    &&(r.notes===undefined||typeof r.notes==='string')
+    &&typeof r.annotated_at_utc==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|\+00:00)$/.test(r.annotated_at_utc)&&Number.isFinite(Date.parse(r.annotated_at_utc))
+    &&(!v2||(validGeometry(r.pattern_label,a,samples.find(s=>s.sample_id===r.sample_id))&&r.breakout_direction===direction(r.pattern_label,r.formation_status)));
+}
+function readExport(data){
+  if(data.protocol_id!==bundle.protocol_id||data.bundle_sha256!==bundle.bundle_sha256||data.definition_version!==bundle.definition_version)throw Error('文件与当前批次或规则版本不匹配');
+  if(data.schema_version!==bundle.schema_version)throw Error('数据格式版本不匹配，旧版标签需要在新版复核');
+  if(v2&&Object.keys(data).some(k=>!['schema_version','protocol_id','bundle_sha256','definition_version','annotations'].includes(k)))throw Error('文件含有未定义字段');
+  if(!Array.isArray(data.annotations)||!data.annotations.length||!data.annotations.every(validRecord)||new Set(data.annotations.map(r=>r.sample_id)).size!==data.annotations.length)throw Error('文件包含空白、无效或重复标注');
+  return Object.fromEntries(data.annotations.map(r=>[r.sample_id,r]));
+}
+function exportData(){return {...(v2?{schema_version:bundle.schema_version}:{}),protocol_id:bundle.protocol_id,bundle_sha256:bundle.bundle_sha256,definition_version:bundle.definition_version,annotations:Object.values(saved)};}
+try{const previous=localStorage.getItem(storageKey);if(previous)saved=readExport(JSON.parse(previous));}catch(e){storageAvailable=false;}
+function persist(){try{localStorage.setItem(storageKey,JSON.stringify(exportData()));}catch(e){storageAvailable=false;}}
+function formatTime(ms){return new Date(ms).toISOString().replace('T',' ').replace('.000Z',' UTC');}
+function draw(){
+  const s=samples[position], data=s.bars, svg=el('chart');svg.replaceChildren();
+  const left=65,right=970,top=24,bottom=375,step=(right-left)/96;
+  const low=Math.min(...data.map(b=>b[2])),high=Math.max(...data.map(b=>b[1])),pad=(high-low)*.08||1;
+  const y=p=>bottom-(p-low+pad)/(high-low+2*pad)*(bottom-top),x=i=>left+(i+.5)*step;
+  function add(tag,attrs,text){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v]of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;svg.appendChild(n);return n;}
+  for(let i=0;i<=4;i++){const price=low+(high-low)*i/4;add('line',{x1:left,x2:right,y1:y(price),y2:y(price),stroke:'#e8edf3'});add('text',{x:3,y:y(price)+4,fill:'#64748b','font-size':12},price.toFixed(high>1000?0:2));}
+  data.forEach((b,i)=>{const color=b[3]>=b[0]?'#ce626a':'#459487';add('line',{x1:x(i),x2:x(i),y1:y(b[1]),y2:y(b[2]),stroke:color});add('rect',{x:x(i)-2.5,y:Math.min(y(b[0]),y(b[3])),width:5,height:Math.max(1,Math.abs(y(b[0])-y(b[3]))),fill:color,opacity:.8});});
+  add('polyline',{points:data.map((b,i)=>x(i)+','+y(b[3])).join(' '),fill:'none',stroke:'#245eac','stroke-width':1.5});
+  const maxVolume=Math.max(...data.map(b=>b[4]))||1;
+  data.forEach((b,i)=>add('rect',{x:x(i)-2.5,y:435-b[4]/maxVolume*35,width:5,height:b[4]/maxVolume*35,fill:'#bac8d9'}));
+  [0,24,48,72,95].forEach(i=>add('text',{x:x(i),y:459,fill:'#64748b','font-size':11,'text-anchor':'middle'},new Date(s.input_start_ms+i*300000).toISOString().slice(5,16).replace('T',' ')));
+  const label=el('label').value, pointNames=names[label]||[];
+  if(anchors.length===pointNames.length&&anchors.length){
+    let a,b;if(pointNames.length===3){a=[anchors[1],data[anchors[1]][3]];b=[95,a[1]];}else{a=[anchors[1],data[anchors[1]][3]];b=[anchors[3],data[anchors[3]][3]];const slope=(b[1]-a[1])/(b[0]-a[0]);b=[95,a[1]+slope*(95-a[0])];}
+    add('line',{x1:x(a[0]),x2:x(b[0]),y1:y(a[1]),y2:y(b[1]),stroke:'#64748b','stroke-dasharray':'6 4','stroke-width':1.5});
+  }
+  anchors.forEach((p,i)=>{add('circle',{cx:x(p),cy:y(data[p][3]),r:5,fill:'#f3b447',stroke:'#674800'});add('text',{x:x(p),y:y(data[p][3])-12,fill:'#674800','font-size':13,'text-anchor':'middle'},pointNames[i]);});
+  el('anchorInfo').textContent=pointNames.length?('已选 '+anchors.length+'/'+pointNames.length+' 点。'+(anchors.length<pointNames.length?'下一点：'+pointNames[anchors.length]:'点位已齐，可填写状态并保存。')):'选择目标形态后，在图上依次点击转折点。其他／不确定无需点位。';
+}
+function updateStatus(){const target=Boolean(names[el('label').value]);el('status').disabled=!target;if(!target)el('status').value='not_applicable';else if(el('status').value==='not_applicable')el('status').value='';}
+function render(){
+  const s=samples[position],r=saved[s.sample_id];
+  el('sampleTitle').textContent='样本 '+(position+1)+' / '+samples.length;
+  el('timeInfo').textContent=formatTime(s.input_start_ms)+' → '+formatTime(s.decision_time_ms)+'（右端不含；无未来数据）';
+  el('savedState').textContent=r?'已保存，可修改':'待人工标注';
+  el('label').value=r?.pattern_label||'';el('status').value=r?.formation_status||'';el('confidence').value=r?.confidence||'';el('notes').value=r?.notes||'';
+  if(r)el('annotator').value=r.annotator_id;anchors=r?[...r.anchor_indices]:[];updateStatus();draw();
+  el('progress').textContent='已保存 '+Object.keys(saved).length+' / '+samples.length;
+  el('prev').disabled=position===0;el('next').disabled=position===samples.length-1;
+  message(storageAvailable?'':'浏览器暂存不可用，请在离开前导出文件。');
+}
+el('chart').addEventListener('click',e=>{
+  const needed=names[el('label').value]?.length||0;
+  if(!needed)return message('先在右侧选择一种目标形态；其他／不确定不用点位。');
+  if(anchors.length>=needed)return message('点位已齐；如需修改，请先清除转折点。');
+  const rect=el('chart').getBoundingClientRect(),vx=(e.clientX-rect.left)/rect.width*1000,vy=(e.clientY-rect.top)/rect.height*470;
+  if(vx<65||vx>970||vy<24||vy>375)return;
+  const p=Math.min(95,Math.floor((vx-65)/(905/96)));
+  const confirm=bundle.status_rule.pivot_confirm_bars||2;
+  if(p<confirm||p>=96-confirm)return message('转折点左右各需至少 2 根已完成 K 线，不能点窗口边缘。');
+  if(anchors.length&&p<=anchors[anchors.length-1])return message('请按从左到右的时间顺序点击。');
+  anchors.push(p);message('');draw();
+});
+el('label').onchange=()=>{anchors=[];updateStatus();draw();message('');};
+el('undoAnchor').onclick=()=>{anchors.pop();draw();message('');};
+el('clearAnchors').onclick=()=>{anchors=[];draw();message('');};
+el('prev').onclick=()=>{if(position>0){position--;render();}};
+el('next').onclick=()=>{if(position<samples.length-1){position++;render();}};
+el('save').onclick=()=>{
+  const r={sample_id:samples[position].sample_id,pattern_label:el('label').value,formation_status:el('status').value,anchor_indices:[...anchors],confidence:el('confidence').value,annotator_id:el('annotator').value.trim(),notes:el('notes').value.trim(),annotated_at_utc:new Date().toISOString()};
+  if(v2)r.breakout_direction=direction(r.pattern_label,r.formation_status);
+  if(!validRecord(r))return message('请填完整信息和 5／3 个有序点位；点位需峰谷交替，头部须高于／低于两肩。');
+  saved[r.sample_id]=r;persist();if(position<samples.length-1)position++;render();message(storageAvailable?'已保存。可以继续，也可以先导出备份。':'已保存在当前页面内存中，请立即导出备份。');
+};
+el('export').onclick=()=>{
+  if(!Object.keys(saved).length)return message('目前没有已保存的人工标注。');
+  const url=URL.createObjectURL(new Blob([JSON.stringify(exportData(),null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=bundle.protocol_id+'_annotations.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);message('已触发导出，请在浏览器下载位置保留 JSON 文件。');
+};
+el('resume').onclick=()=>el('importFile').click();
+el('importFile').onchange=async()=>{try{const file=el('importFile').files[0];if(!file)return;const incoming=readExport(JSON.parse(await file.text()));for(const [id,r]of Object.entries(incoming)){if(!saved[id]||Date.parse(r.annotated_at_utc)>Date.parse(saved[id].annotated_at_utc))saved[id]=r;}persist();render();message('已载入并合并标注，重复样本保留较新的记录。');}catch(e){message('无法载入：'+e.message);}finally{el('importFile').value='';}};
+render();
+</script>
+</html>
